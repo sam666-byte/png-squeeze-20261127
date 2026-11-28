@@ -508,13 +508,17 @@ function bestZlib(raws: Uint8Array[]): Uint8Array {
   let best: Uint8Array = l6[0].stream;
   let bestLen = best.length;
   for (const r of l6.slice(0, 2)) {
-    const z = deflateSync(r.raw, { level: 9, memLevel: 9 });
+    // Level 9 at memLevel 5, not the default 8 or 9: a memLevel sweep on two
+    // independently drawn sets showed 9 < 8 < 7 < 6 < 5, with 4 regressing
+    // (practice 703,457 / 705,394 / 707,684 / 710,507 / 711,514 / 708,496).
+    // Smaller hash tables pick better matches on this filtered data.
+    const z = deflateSync(r.raw, { level: 9, memLevel: 5 });
     if (z.length < bestLen) {
       bestLen = z.length;
       best = z;
     }
   }
-  const zf = deflateSync(l6[0].raw, { level: 9, memLevel: 9, strategy: constants.Z_FILTERED });
+  const zf = deflateSync(l6[0].raw, { level: 9, memLevel: 5, strategy: constants.Z_FILTERED });
   if (zf.length < bestLen) {
     bestLen = zf.length;
     best = zf;
